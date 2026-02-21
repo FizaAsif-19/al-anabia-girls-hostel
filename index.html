@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AL-ANABIA GIRLS HOSTEL | Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{
+    --primary:#FF8C00;
+    --bg-dark:#0A0A0A;
+    --card-bg:#1A1A1A;
+    --text-light:#E0E0E0;
+    --border-color:#333;
+}
+body{
+    background-color:var(--bg-dark);
+    color:var(--text-light);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+}
+.orange-gradient{
+    background:linear-gradient(135deg,#FF8C00 0%,#FF4500 100%);
+}
+.glass-card{
+    background:var(--card-bg);
+    border:1px solid var(--border-color);
+    border-radius:12px;
+    transition:all 0.3s ease;
+}
+.glass-card:hover{
+    border-color:var(--primary);
+    box-shadow:0 0 15px rgba(255,140,0,0.2);
+}
+.sidebar-link{
+    transition:all 0.2s;
+    border-left:3px solid transparent;
+}
+.sidebar-link.active{
+    background:rgba(255,140,0,0.1);
+    color:var(--primary);
+    border-left-color:var(--primary);
+}
+input,select,textarea{
+    background:#252525!important;
+    border:1px solid #444!important;
+    color:white!important;
+    border-radius:8px!important;
+}
+input:focus,textarea:focus{
+    border-color:var(--primary)!important;
+    outline:none!important;
+}
+.custom-scrollbar::-webkit-scrollbar{width:6px;}
+.custom-scrollbar::-webkit-scrollbar-thumb{
+    background:#444;
+    border-radius:10px;
+}
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateY(10px);
+    }to{opacity:1;transform:translateY(0);
+    }
+}
+.animate-fade{
+    animation:fadeIn 0.4s ease-out forwards;
+}
+.priority-low{
+    color:#22c55e;
+    background:rgba(34,197,94,0.1);
+}
+.priority-medium{
+    color:#f59e0b;
+    background:rgba(245,158,11,0.1);
+}
+.priority-high{
+    color:#f97316;
+    background:rgba(249,115,22,0.1);
+}
+.priority-urgent{
+    color:#ef4444;
+    background:rgba(239,68,68,0.1);
+}
+.overdue-row td{
+    background:rgba(239,68,68,0.05);
+}
+.overdue-badge{
+    background:rgba(239,68,68,0.15);
+    color:#ef4444;
+}
+@media print{
+  #login-overlay,aside,header,.no-print{display:none!important;}
+  #main-app{display:block!important;}
+  #content-viewport{overflow:visible!important;height:auto!important;}
+  .glass-card{border:1px solid #ccc!important;background:white!important;color:black!important;}
+  body{background:white!important;color:black!important;}
+}
+</style>
+</head>
+<body class="custom-scrollbar">
+
+<div id="login-overlay" class="fixed inset-0 z-[100] bg-black flex items-center justify-center">
+  <div class="glass-card p-8 w-full max-w-md text-center">
+    <div class="mb-6">
+      <i class="fas fa-hotel text-5xl text-[var(--primary)] mb-4"></i>
+      <h1 class="text-xl font-bold">AL-ANABIA GIRLS HOSTEL</h1>
+      <p class="text-gray-400">Hostel Management Portal</p>
+    </div>
+    <div class="space-y-4">
+      <div class="text-left">
+        <label class="block text-sm mb-1">Login As</label>
+        <select id="login-role" class="w-full p-3 rounded" onchange="toggleLoginFields()">
+          <option value="admin">Administrator</option>
+          <option value="student">Student</option>
+        </select>
+      </div>
+      <div id="admin-email-wrap" class="text-left">
+        <label class="block text-sm mb-1">Admin Email</label>
+        <input type="email" id="login-email" class="w-full p-3 rounded" placeholder="admin@hostel.edu">
+      </div>
+      <div id="student-id-wrap" class="text-left" style="display:none">
+        <label class="block text-sm mb-1">Student ID</label>
+        <input type="text" id="login-sid" class="w-full p-3 rounded" placeholder="e.g. BSCS-001">
+      </div>
+      <div class="text-left">
+        <label class="block text-sm mb-1">Password</label>
+        <input type="password" id="login-password" class="w-full p-3 rounded" placeholder="Enter password">
+      </div>
+      <div id="login-error" style="display:none" class="text-red-400 text-sm text-left bg-red-500/10 p-2 rounded"></div>
+      <button onclick="doLogin()" class="w-full orange-gradient p-3 rounded font-bold uppercase tracking-wider hover:opacity-90">Login</button>
+    </div>
+    <p class="mt-4 text-xs text-gray-500" id="login-hint">Default: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="f190959c989fb1999e8285949ddf949584">[email&#160;protected]</a> / admin123</p>
+  </div>
+</div>
+
+<div id="main-app" style="display:none" class="min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-[#050505] border-r border-[#222] flex-shrink-0 hidden md:flex flex-col">
+    <div class="p-6 border-b border-[#222]">
+      <div class="flex items-center gap-3 text-[var(--primary)]">
+        <i class="fas fa-shield-halved text-2xl"></i>
+        <span id="sidebar-brand" class="font-bold text-xl tracking-tighter">ADMIN PANEL</span>
+      </div>
+    </div>
+    <nav class="flex-1 py-6 overflow-y-auto custom-scrollbar">
+      <a href="#" onclick="showSection('dashboard');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-dashboard"><i class="fas fa-chart-pie w-5"></i> Dashboard</a>
+      <a href="#" onclick="showSection('students');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-students"><i class="fas fa-user-graduate w-5"></i> Students</a>
+      <a href="#" onclick="showSection('rooms');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-rooms"><i class="fas fa-bed w-5"></i> Room Allocation</a>
+      <a href="#" onclick="showSection('fees');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-fees"><i class="fas fa-file-invoice-dollar w-5"></i> Fee Management</a>
+      <a href="#" onclick="showSection('complaints');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-complaints"><i class="fas fa-exclamation-circle w-5"></i> Complaints</a>
+      <a href="#" onclick="showSection('visitors');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-visitors"><i class="fas fa-id-badge w-5"></i> Visitor Records</a>
+      <a href="#" onclick="showSection('settings');return false" class="sidebar-link admin-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-settings"><i class="fas fa-cog w-5"></i> Settings</a>
+      <!-- Student nav -->
+      <a href="#" onclick="showStudentSection('complaint');return false" class="sidebar-link student-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-s-complaint" style="display:none"><i class="fas fa-paper-plane w-5"></i> Submit Complaint</a>
+      <a href="#" onclick="showStudentSection('my-complaints');return false" class="sidebar-link student-nav flex items-center gap-4 px-6 py-4 text-gray-400 hover:text-white" id="nav-s-my-complaints" style="display:none"><i class="fas fa-inbox w-5"></i> My Complaints</a>
+    </nav>
+    <div class="p-6 border-t border-[#222]">
+      <button onclick="logout()" class="flex items-center gap-3 text-red-500 hover:text-red-400"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </aside>
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <header class="h-16 border-b border-[#222] bg-[#0A0A0A] flex items-center justify-between px-8 no-print">
+      <h2 id="section-title" class="text-xl font-bold text-gray-200">Dashboard Overview</h2>
+      <div class="flex items-center gap-6">
+        <div class="relative hidden sm:block">
+          <i class="fas fa-bell text-gray-500 hover:text-[var(--primary)] cursor-pointer"></i>
+          <span id="overdue-badge" class="absolute -top-1 -right-1 w-2 h-2 bg-orange-500 rounded-full hidden"></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right">
+            <p id="header-role-label" class="text-xs text-gray-500">Administrator</p>
+            <p id="header-user-name" class="text-sm font-medium">Admin</p>
+          </div>
+          <img id="header-avatar" src="https://ui-avatars.com/api/?name=Admin&background=FF8C00&color=fff" class="w-10 h-10 rounded-full border border-orange-500/50 cursor-pointer" onclick="if(session.role==='admin') showSection('students')">
+        </div>
+      </div>
+    </header>
+
+    <div id="content-viewport" class="flex-1 overflow-y-auto p-8 custom-scrollbar bg-[#0D0D0D]">
+
+      <!-- DASHBOARD -->
+      <section id="section-dashboard" class="animate-fade" style="display:none">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div class="glass-card p-6 cursor-pointer" onclick="showSection('students')">
+            <div class="flex justify-between items-start">
+              <div><p class="text-gray-400 text-sm">Total Students</p><h3 class="text-3xl font-bold mt-1" id="stat-total-students">0</h3></div>
+              <div class="bg-blue-500/10 p-3 rounded-lg"><i class="fas fa-users text-blue-500"></i></div>
+            </div>
+            <p class="text-xs text-green-500 mt-4"><i class="fas fa-arrow-up"></i> Active residents</p>
+          </div>
+          <div class="glass-card p-6 cursor-pointer" onclick="showSection('rooms')">
+            <div class="flex justify-between items-start">
+              <div><p class="text-gray-400 text-sm">Room Occupancy</p><h3 class="text-3xl font-bold mt-1" id="stat-occupancy">0%</h3></div>
+              <div class="bg-orange-500/10 p-3 rounded-lg"><i class="fas fa-bed text-orange-500"></i></div>
+            </div>
+            <div class="w-full bg-gray-800 h-1.5 rounded-full mt-4"><div id="occupancy-bar" class="bg-orange-500 h-1.5 rounded-full" style="width:0%"></div></div>
+          </div>
+          <div class="glass-card p-6 cursor-pointer" onclick="showSection('fees')">
+            <div class="flex justify-between items-start">
+              <div><p class="text-gray-400 text-sm">Fees Collected</p><h3 class="text-3xl font-bold mt-1">PKR <span id="stat-fees">0</span></h3></div>
+              <div class="bg-green-500/10 p-3 rounded-lg"><i class="fas fa-money-bill-wave text-green-500"></i></div>
+            </div>
+            <p class="text-xs text-red-400 mt-4" id="stat-overdue-text">Checking overdue...</p>
+          </div>
+          <div class="glass-card p-6 cursor-pointer" onclick="showSection('complaints')">
+            <div class="flex justify-between items-start">
+              <div><p class="text-gray-400 text-sm">Open Complaints</p><h3 class="text-3xl font-bold mt-1" id="stat-complaints">0</h3></div>
+              <div class="bg-red-500/10 p-3 rounded-lg"><i class="fas fa-headset text-red-500"></i></div>
+            </div>
+            <p class="text-xs text-red-500 mt-4" id="stat-urgent-text">Pending review</p>
+          </div>
+        </div>
+        <!-- Overdue Alerts -->
+        <div id="overdue-alerts" class="mb-6 hidden">
+          <div class="glass-card p-4 border-l-4 border-red-500">
+            <div class="flex items-center gap-2 mb-3"><i class="fas fa-exclamation-triangle text-red-400"></i><span class="font-bold text-red-400">Overdue Fee Alerts</span></div>
+            <div id="overdue-list" class="space-y-1"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 glass-card p-6">
+            <h4 class="font-bold mb-6 flex items-center gap-2"><i class="fas fa-chart-line text-[var(--primary)]"></i> Monthly Fee Collection</h4>
+            <div class="h-[300px]"><canvas id="feeChart"></canvas></div>
+          </div>
+          <div class="glass-card p-6">
+            <h4 class="font-bold mb-6 flex items-center gap-2"><i class="fas fa-chart-pie text-[var(--primary)]"></i> Occupancy by Floor</h4>
+            <div class="h-[300px]"><canvas id="floorChart"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENTS -->
+      <section id="section-students" class="animate-fade" style="display:none">
+        <div class="flex justify-between items-center mb-6">
+          <input type="text" id="student-search" placeholder="Search by ID or Name..." class="px-4 py-2 w-64">
+          <button onclick="openModal('student-modal')" class="orange-gradient px-6 py-2 rounded-lg font-bold"><i class="fas fa-plus mr-2"></i> Register Student</button>
+        </div>
+        <div class="glass-card overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-[#111] border-b border-[#222]">
+              <tr>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Student ID</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Name</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Dept/Sem</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Room</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Check-In</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Status</th>
+                <th class="p-4 text-xs font-bold uppercase tracking-wider text-gray-500">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students-table-body" class="divide-y divide-[#222]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROOMS -->
+      <section id="section-rooms" class="animate-fade" style="display:none">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="rooms-grid"></div>
+      </section>
+
+      <!-- FEES -->
+      <section id="section-fees" class="animate-fade" style="display:none">
+        <div class="flex flex-wrap gap-4 mb-6">
+          <div class="glass-card p-4 flex-1 min-w-[160px] border-l-4 border-green-500">
+            <p class="text-xs text-gray-400">Paid This Month</p>
+            <h4 class="text-xl font-bold" id="total-paid-display">PKR 0</h4>
+          </div>
+          <div class="glass-card p-4 flex-1 min-w-[160px] border-l-4 border-red-500">
+            <p class="text-xs text-gray-400">Total Pending</p>
+            <h4 class="text-xl font-bold" id="total-pending-display">PKR 0</h4>
+          </div>
+          <div class="glass-card p-4 flex-1 min-w-[160px] border-l-4 border-orange-500">
+            <p class="text-xs text-gray-400">Total Fines</p>
+            <h4 class="text-xl font-bold" id="total-fines-display">PKR 0</h4>
+          </div>
+          <div class="glass-card p-4 flex-1 min-w-[160px] border-l-4 border-yellow-500">
+            <p class="text-xs text-gray-400">Overdue (30+ days)</p>
+            <h4 class="text-xl font-bold" id="total-overdue-display">0</h4>
+          </div>
+        </div>
+        <!-- Filter & Actions Bar -->
+        <div class="glass-card p-4 mb-4 flex flex-wrap gap-3 items-end">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Filter Student</label>
+            <input type="text" id="fee-search" placeholder="Name or ID..." class="p-2 rounded text-sm w-40" oninput="renderFees()">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Status</label>
+            <select id="fee-status-filter" class="p-2 rounded text-sm w-32" onchange="renderFees()">
+              <option value="">All</option>
+              <option value="Unpaid">Unpaid</option>
+              <option value="Paid">Paid</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </div>
+          <button onclick="generateMonthlyFees()" class="text-xs text-orange-500 border border-orange-500 px-3 py-2 rounded hover:bg-orange-500 hover:text-black transition"><i class="fas fa-sync mr-1"></i> Refresh Billing</button>
+          <button onclick="applyLateFines()" class="text-xs text-red-400 border border-red-500 px-3 py-2 rounded hover:bg-red-500 hover:text-white transition"><i class="fas fa-gavel mr-1"></i> Apply Late Fines</button>
+          <button onclick="sendOverdueReminders()" class="text-xs text-yellow-400 border border-yellow-500 px-3 py-2 rounded hover:bg-yellow-500 hover:text-black transition"><i class="fas fa-bell mr-1"></i> Send Reminders</button>
+        </div>
+        <div class="glass-card overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-[#111]">
+              <tr>
+                <th class="p-4 text-xs text-gray-500">Student</th>
+                <th class="p-4 text-xs text-gray-500">Month</th>
+                <th class="p-4 text-xs text-gray-500">Amount</th>
+                <th class="p-4 text-xs text-gray-500">Fine</th>
+                <th class="p-4 text-xs text-gray-500">Total</th>
+                <th class="p-4 text-xs text-gray-500">Status</th>
+                <th class="p-4 text-xs text-gray-500">Due Date</th>
+                <th class="p-4 text-xs text-gray-500">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="fees-table-body" class="divide-y divide-[#222]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- COMPLAINTS (Admin) -->
+      <section id="section-complaints" class="animate-fade" style="display:none">
+        <div class="glass-card p-4 mb-6 flex flex-wrap gap-4 items-end">
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Department</label>
+            <input type="text" id="filter-dept" placeholder="Department..." class="p-2 rounded text-sm w-36">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Floor</label>
+            <select id="filter-floor" class="p-2 rounded text-sm w-28">
+              <option value="">All Floors</option>
+              <option value="1">Floor 1</option>
+              <option value="2">Floor 2</option>
+              <option value="3">Floor 3</option>
+              <option value="4">Floor 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Priority</label>
+            <select id="filter-priority" class="p-2 rounded text-sm w-28">
+              <option value="">All</option>
+              <option value="Urgent">Urgent</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Status</label>
+            <select id="filter-cstatus" class="p-2 rounded text-sm w-32">
+              <option value="">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-gray-400 mb-1">Date</label>
+            <input type="date" id="filter-date" class="p-2 rounded text-sm w-36">
+          </div>
+          <button onclick="renderComplaints()" class="text-xs text-orange-500 border border-orange-500 px-3 py-2 rounded hover:bg-orange-500 hover:text-black transition">Apply</button>
+          <button onclick="clearComplaintFilters()" class="text-xs text-gray-400 border border-gray-600 px-3 py-2 rounded hover:bg-gray-700 transition">Clear</button>
+        </div>
+        <div class="grid grid-cols-1 gap-4" id="complaints-container"></div>
+      </section>
+      <!-- VISITORS -->
+      <section id="section-visitors" class="animate-fade" style="display:none">
+        <div class="mb-6 flex justify-end">
+          <button onclick="openModal('visitor-modal')" class="bg-white text-black px-6 py-2 rounded font-bold">Log New Entry</button>
+        </div>
+        <div class="glass-card overflow-hidden">
+          <table class="w-full text-left">
+            <thead class="bg-[#111]"><tr>
+              <th class="p-4 text-xs text-gray-500">Visitor Name</th>
+              <th class="p-4 text-xs text-gray-500">Student Visited</th>
+              <th class="p-4 text-xs text-gray-500">CNIC</th>
+              <th class="p-4 text-xs text-gray-500">Entry/Exit</th>
+              <th class="p-4 text-xs text-gray-500">Date</th>
+            </tr></thead>
+            <tbody id="visitors-table-body" class="divide-y divide-[#222]"></tbody>
+          </table>
+        </div>
+      </section>
+      <!-- SETTINGS -->
+      <section id="section-settings" class="animate-fade" style="display:none">
+        <div class="max-w-xl mx-auto space-y-6">
+          <div class="glass-card p-8">
+            <h3 class="text-xl font-bold mb-1 flex items-center gap-2 text-orange-500"><i class="fas fa-user-shield"></i> Admin Credentials</h3>
+            <p class="text-xs text-gray-500 mb-6">Change login email or password.</p>
+            <div class="space-y-4">
+              <div><label class="block text-sm text-gray-400 mb-1">Current Password <span class="text-red-400">*</span></label><input type="password" id="set-current-pwd" class="w-full p-3 rounded" placeholder="Confirm with current password"></div>
+              <div><label class="block text-sm text-gray-400 mb-1">New Email</label><input type="email" id="set-new-email" class="w-full p-3 rounded" placeholder="Leave blank to keep current"></div>
+              <div><label class="block text-sm text-gray-400 mb-1">New Password</label><input type="password" id="set-new-pwd" class="w-full p-3 rounded" placeholder="Leave blank to keep current"></div>
+              <div><label class="block text-sm text-gray-400 mb-1">Confirm New Password</label><input type="password" id="set-confirm-pwd" class="w-full p-3 rounded" placeholder="Repeat new password"></div>
+              <div id="settings-error" style="display:none" class="text-red-400 text-sm bg-red-500/10 p-3 rounded"></div>
+              <div id="settings-success" style="display:none" class="text-green-400 text-sm bg-green-500/10 p-3 rounded"></div>
+              <button onclick="saveAdminCredentials()" class="w-full orange-gradient p-3 rounded font-bold">Save Changes</button>
+            </div>
+            <div class="mt-6 pt-6 border-t border-[#333]">
+              <p class="text-xs text-gray-600">Current email: <span id="current-email-display" class="text-gray-400"></span></p>
+            </div>
+          </div>
+          <!-- Fine Settings -->
+          <div class="glass-card p-8">
+            <h3 class="text-xl font-bold mb-1 flex items-center gap-2 text-orange-500"><i class="fas fa-gavel"></i> Late Fine Settings</h3>
+            <p class="text-xs text-gray-500 mb-6">Configure automatic late payment penalties.</p>
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-4">
+                <div><label class="block text-sm text-gray-400 mb-1">Fine per Day (PKR)</label><input type="number" id="fine-per-day" class="w-full p-3 rounded" value="50" min="0"></div>
+                <div><label class="block text-sm text-gray-400 mb-1">Grace Period (Days)</label><input type="number" id="grace-days" class="w-full p-3 rounded" value="7" min="0"></div>
+              </div>
+              <div><label class="block text-sm text-gray-400 mb-1">Max Fine Cap (PKR, 0 = no cap)</label><input type="number" id="fine-cap" class="w-full p-3 rounded" value="2000" min="0"></div>
+              <button onclick="saveFineSettings()" class="w-full orange-gradient p-3 rounded font-bold">Save Fine Settings</button>
+              <p class="text-xs text-gray-600" id="fine-settings-note"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- STUDENT: SUBMIT COMPLAINT -->
+      <section id="section-student-complaint" class="animate-fade" style="display:none">
+        <div class="glass-card p-8 max-w-2xl mx-auto">
+          <h3 class="text-xl font-bold mb-6 text-orange-500 flex items-center gap-2"><i class="fas fa-paper-plane"></i> Submit a Complaint</h3>
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><label class="block text-sm text-gray-400 mb-1">Student Name</label><input type="text" id="sc_name" class="w-full p-3 rounded" readonly></div>
+              <div><label class="block text-sm text-gray-400 mb-1">Department</label><input type="text" id="sc_dept" class="w-full p-3 rounded" placeholder="e.g. Computer Science"></div>
+              <div>
+                <label class="block text-sm text-gray-400 mb-1">Floor Number</label>
+                <select id="sc_floor" class="w-full p-3 rounded">
+                  <option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option><option value="4">Floor 4</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm text-gray-400 mb-1">Complaint Type</label>
+                <select id="sc_type" class="w-full p-3 rounded">
+                  <option>Electricity</option><option>Internet</option><option>Plumbing</option><option>Cleanliness</option><option>Security</option><option>Other</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm text-gray-400 mb-1">Priority</label>
+                <select id="sc_priority" class="w-full p-3 rounded">
+                  <option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Urgent">Urgent</option>
+                </select>
+              </div>
+            </div>
+            <div><label class="block text-sm text-gray-400 mb-1">Complaint Details</label><textarea id="sc_detail" rows="4" class="w-full p-3 rounded" placeholder="Describe your complaint in detail..."></textarea></div>
+            <p class="text-xs text-gray-600">Date &amp; time recorded automatically.</p>
+            <button onclick="submitStudentComplaint()" class="w-full orange-gradient p-3 rounded font-bold">Submit Complaint</button>
+          </div>
+        </div>
+      </section>
+      <!-- STUDENT: MY COMPLAINTS -->
+      <section id="section-student-my-complaints" class="animate-fade" style="display:none">
+        <div class="max-w-3xl mx-auto">
+          <h3 class="text-xl font-bold mb-6 text-orange-500 flex items-center gap-2"><i class="fas fa-inbox"></i> My Complaints</h3>
+          <div id="my-complaints-list" class="space-y-4"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+<!-- ===== MODALS ===== -->
+<div id="modal-backdrop" class="fixed inset-0 bg-black/80 z-[110] hidden backdrop-blur-sm flex items-center justify-center p-4">
+
+  <!-- Student Registration Modal -->
+  <div id="student-modal" class="modal-content glass-card p-8 w-full max-w-2xl hidden max-h-[90vh] overflow-y-auto custom-scrollbar">
+    <h2 class="text-2xl font-bold mb-6 text-orange-500">Register New Student</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="md:col-span-2 text-xs text-gray-500 uppercase font-bold tracking-widest border-b border-[#333] pb-2 mb-2">Personal Information</div>
+      <div><label class="block text-sm text-gray-400 mb-1">Student ID</label><input type="text" id="s_id" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Full Name</label><input type="text" id="s_name" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Department</label><input type="text" id="s_dept" class="w-full p-2 rounded"></div>
+      <div>
+        <label class="block text-sm text-gray-400 mb-1">Semester</label>
+        <select id="s_sem" class="w-full p-2 rounded"><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>5th</option><option>6th</option><option>7th</option><option>8th</option></select>
+      </div>
+      <div><label class="block text-sm text-gray-400 mb-1">CNIC</label><input type="text" id="s_cnic" placeholder="00000-0000000-0" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Contact Number</label><input type="text" id="s_phone" class="w-full p-2 rounded"></div>
+      <div class="md:col-span-2 text-xs text-gray-500 uppercase font-bold tracking-widest border-b border-[#333] pb-2 mt-4 mb-2">Check-In &amp; Allocation</div>
+      <div><label class="block text-sm text-gray-400 mb-1">Guardian Name</label><input type="text" id="s_guard" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Assign Room</label><select id="s_room" class="w-full p-2 rounded"></select></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Check-In Date</label><input type="date" id="s_checkin" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Expected Check-Out</label><input type="date" id="s_checkout" class="w-full p-2 rounded"></div>
+      <!-- Photo Upload -->
+      <div class="md:col-span-2">
+        <label class="block text-sm text-gray-400 mb-1">Student Photo</label>
+        <div class="flex items-center gap-4">
+          <img id="photo-preview" src="https://ui-avatars.com/api/?name=Student&background=333&color=888&size=80" class="w-20 h-20 rounded-full object-cover border-2 border-[#444]">
+          <div class="flex-1">
+            <input type="file" id="s_photo" accept="image/*" class="w-full p-2 rounded text-sm" onchange="previewPhoto(this)">
+            <p class="text-xs text-gray-600 mt-1">JPG/PNG, max 2MB. Stored locally.</p>
+          </div>
+        </div>
+      </div>
+      <div class="md:col-span-2 text-xs text-gray-500 uppercase font-bold tracking-widest border-b border-[#333] pb-2 mt-4 mb-2">Login Credentials</div>
+      <div class="md:col-span-2">
+        <label class="block text-sm text-gray-400 mb-1">Assign Password <span class="text-red-400">*</span></label>
+        <input type="password" id="s_password" class="w-full p-2 rounded" placeholder="Set student login password">
+        <p class="text-xs text-gray-600 mt-1">Student logs in with their Student ID + this password.</p>
+      </div>
+      <div id="reg-error" style="display:none" class="md:col-span-2 text-red-400 text-sm bg-red-500/10 p-2 rounded"></div>
+      <div class="md:col-span-2 mt-6 flex gap-3 justify-end">
+        <button type="button" onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded">Cancel</button>
+        <button type="button" onclick="registerStudent()" class="px-6 py-2 orange-gradient rounded font-bold">Register Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Profile / ID Card Modal -->
+  <div id="profile-modal" class="modal-content glass-card p-0 w-full max-w-lg hidden overflow-hidden">
+    <div class="orange-gradient p-6 flex items-center gap-4">
+      <img id="profile-photo" src="" class="w-20 h-20 rounded-full object-cover border-4 border-white/30">
+      <div>
+        <p class="text-xs uppercase tracking-widest text-white/70">AL-ANABIA GIRLS HOSTEL</p>
+        <h2 id="profile-name" class="text-2xl font-bold text-white"></h2>
+        <p id="profile-id" class="text-white/80 font-mono text-sm"></p>
+      </div>
+    </div>
+    <div class="p-6 grid grid-cols-2 gap-4 text-sm" id="profile-details"></div>
+    <div class="px-6 pb-4">
+      <h4 class="text-xs uppercase tracking-widest text-gray-500 mb-3">Payment History</h4>
+      <div id="profile-payment-history" class="space-y-1 max-h-40 overflow-y-auto custom-scrollbar"></div>
+    </div>
+    <div class="p-4 border-t border-[#333] flex gap-3 justify-end no-print">
+      <button onclick="printProfile()" class="text-sm text-orange-400 border border-orange-500 px-4 py-2 rounded hover:bg-orange-500 hover:text-black transition"><i class="fas fa-print mr-1"></i> Print ID Card</button>
+      <button onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded text-sm">Close</button>
+    </div>
+  </div>
+
+  <!-- Fee Payment Modal -->
+  <div id="fee-pay-modal" class="modal-content glass-card p-8 w-full max-w-md hidden">
+    <h2 class="text-2xl font-bold mb-6 text-orange-500">Record Payment</h2>
+    <input type="hidden" id="pay-fee-id">
+    <div class="space-y-4">
+      <div class="glass-card p-4 bg-[#111]">
+        <p class="text-xs text-gray-400">Student</p><p id="pay-student-name" class="font-bold"></p>
+        <p class="text-xs text-gray-400 mt-2">Amount Due (incl. fines)</p><p id="pay-amount" class="font-bold text-orange-400 text-xl"></p>
+      </div>
+      <div>
+        <label class="block text-sm text-gray-400 mb-1">Payment Method</label>
+        <select id="pay-method" class="w-full p-3 rounded">
+          <option value="Cash">Cash</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Online (Easypaisa)">Online (Easypaisa)</option>
+          <option value="Online (JazzCash)">Online (JazzCash)</option>
+          <option value="Cheque">Cheque</option>
+        </select>
+      </div>
+      <div><label class="block text-sm text-gray-400 mb-1">Transaction / Reference No. (optional)</label><input type="text" id="pay-ref" class="w-full p-3 rounded" placeholder="e.g. TXN123456"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Payment Date</label><input type="date" id="pay-date" class="w-full p-3 rounded"></div>
+      <div class="flex gap-3 justify-end mt-4">
+        <button type="button" onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded">Cancel</button>
+        <button type="button" onclick="confirmPayment()" class="px-6 py-2 orange-gradient rounded font-bold">Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+  <!-- Fee Receipt Modal (printable) -->
+  <div id="receipt-modal" class="modal-content glass-card w-full max-w-md hidden">
+    <div id="receipt-content" class="p-8">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold">AL-ANABIA GIRLS HOSTEL</h1>
+        <p class="text-gray-400 text-sm">Fee Payment Receipt</p>
+        <p class="text-xs text-gray-500 mt-1" id="receipt-no"></p>
+      </div>
+      <div class="border border-[#333] rounded-lg p-4 space-y-3 text-sm">
+        <div class="flex justify-between"><span class="text-gray-400">Student Name</span><span id="r-name" class="font-bold"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Student ID</span><span id="r-id" class="font-mono text-orange-400"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Month</span><span id="r-month"></span></div>
+        <div class="flex justify-between border-t border-[#333] pt-3"><span class="text-gray-400">Base Amount</span><span id="r-base"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Late Fine</span><span id="r-fine" class="text-red-400"></span></div>
+        <div class="flex justify-between font-bold text-lg border-t border-[#333] pt-3"><span>Total Paid</span><span id="r-total" class="text-orange-400"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Payment Method</span><span id="r-method"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Reference No.</span><span id="r-ref" class="text-xs"></span></div>
+        <div class="flex justify-between"><span class="text-gray-400">Payment Date</span><span id="r-date"></span></div>
+      </div>
+      <p class="text-center text-xs text-gray-600 mt-4">Thank you for your payment.</p>
+    </div>
+    <div class="p-4 border-t border-[#333] flex gap-3 justify-end no-print">
+      <button onclick="window.print()" class="text-sm text-orange-400 border border-orange-500 px-4 py-2 rounded hover:bg-orange-500 hover:text-black transition"><i class="fas fa-print mr-1"></i> Print Receipt</button>
+      <button onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded text-sm">Close</button>
+    </div>
+  </div>
+
+  <!-- Admin Complaint Reply Modal -->
+  <div id="reply-modal" class="modal-content glass-card p-8 w-full max-w-lg hidden">
+    <h2 class="text-2xl font-bold mb-2 text-orange-500">Reply to Complaint</h2>
+    <input type="hidden" id="reply-complaint-id">
+    <div class="glass-card p-4 mb-4 bg-[#111] text-sm">
+      <p class="text-xs text-gray-400 mb-1">Complaint</p>
+      <p id="reply-complaint-text" class="text-gray-200"></p>
+      <p id="reply-from" class="text-xs text-gray-500 mt-2"></p>
+    </div>
+    <div class="space-y-4">
+      <div><label class="block text-sm text-gray-400 mb-1">Admin Reply</label><textarea id="reply-text" rows="4" class="w-full p-3 rounded" placeholder="Write your response..."></textarea></div>
+      <div class="flex gap-3 justify-end">
+        <button onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded">Cancel</button>
+        <button onclick="saveComplaintReply()" class="px-6 py-2 orange-gradient rounded font-bold">Send Reply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visitor Modal -->
+  <div id="visitor-modal" class="modal-content glass-card p-8 w-full max-w-md hidden">
+    <h2 class="text-2xl font-bold mb-6 text-orange-500">Visitor Entry</h2>
+    <div class="space-y-4">
+      <div><label class="block text-sm text-gray-400 mb-1">Visitor Name</label><input type="text" id="v_name" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">Purpose / Student Visited</label><input type="text" id="v_student" class="w-full p-2 rounded"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">CNIC</label><input type="text" id="v_cnic" class="w-full p-2 rounded"></div>
+      <div class="flex gap-4">
+        <div class="flex-1"><label class="block text-sm text-gray-400 mb-1">In Time</label><input type="time" id="v_in" class="w-full p-2 rounded"></div>
+        <div class="flex-1"><label class="block text-sm text-gray-400 mb-1">Out Time</label><input type="time" id="v_out" class="w-full p-2 rounded"></div>
+      </div>
+      <div class="mt-6 flex gap-3 justify-end">
+        <button onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded">Cancel</button>
+        <button onclick="logVisitor()" class="px-6 py-2 orange-gradient rounded font-bold">Log Visitor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Reset Modal -->
+  <div id="pwd-modal" class="modal-content glass-card p-8 w-full max-w-md hidden">
+    <h2 class="text-2xl font-bold mb-6 text-orange-500">Reset Student Password</h2>
+    <div class="space-y-4">
+      <div><label class="block text-sm text-gray-400 mb-1">Student</label><input type="text" id="pr_name" class="w-full p-2 rounded" readonly><input type="hidden" id="pr_id"></div>
+      <div><label class="block text-sm text-gray-400 mb-1">New Password</label><input type="password" id="pr_pwd" class="w-full p-2 rounded" placeholder="Enter new password"></div>
+      <div class="flex gap-3 justify-end mt-6">
+        <button onclick="closeModal()" class="px-6 py-2 border border-gray-600 rounded">Cancel</button>
+        <button onclick="savePasswordReset()" class="px-6 py-2 orange-gradient rounded font-bold">Reset Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-10 right-10 z-[200] translate-y-20 transition-all duration-300 opacity-0 bg-white text-black p-4 rounded-lg font-bold shadow-2xl flex items-center gap-3 no-print">
+  <i class="fas fa-check-circle text-green-600"></i>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+
+async function sha256(str){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+
+const DB_KEY='anabia_db_v2';const CRED_KEY='anabia_creds_v2';const ADMIN_KEY='anabia_admin_v2';const FINE_KEY='anabia_fines_v2';const PHOTOS_KEY='anabia_photos_v2';
+
+// ============================================================
+// DB
+// ============================================================
+let db={students:[],rooms:[],fees:[],complaints:[],visitors:[]};
+let creds={};
+let photos={};// {studentId: base64}
+
+function saveDB(){localStorage.setItem(DB_KEY,JSON.stringify(db));}
+function saveCreds(){localStorage.setItem(CRED_KEY,JSON.stringify(creds));}
+function savePhotos(){try{localStorage.setItem(PHOTOS_KEY,JSON.stringify(photos));}catch(e){console.warn('Photos storage full');}}
+
+function getAdminRecord(){const r=localStorage.getItem(ADMIN_KEY);return r?JSON.parse(r):null;}
+function saveAdminRecord(rec){localStorage.setItem(ADMIN_KEY,JSON.stringify(rec));}
+
+function getFineSettings(){const r=localStorage.getItem(FINE_KEY);return r?JSON.parse(r):{perDay:50,graceDays:7,cap:2000};}
+function saveFineSettings2(s){localStorage.setItem(FINE_KEY,JSON.stringify(s));}
+
+function loadDB(){
+  const raw=localStorage.getItem(DB_KEY);
+  if(raw){db=JSON.parse(raw);return;}
+  // Ground Floor: G-01 to G-04
+  [['G-01','Ground Floor'],['G-02','Ground Floor'],['G-03','Ground Floor'],['G-04','Ground Floor']].forEach(([id,floor])=>db.rooms.push({id,floor,type:'2-Seater',capacity:2,occupied:0,price:10000}));
+  // 1st Floor: F-01 to F-08
+  ['F-01','F-02','F-03','F-04','F-05','F-06','F-07','F-08'].forEach(id=>db.rooms.push({id,floor:'1st Floor',type:'2-Seater',capacity:2,occupied:0,price:10000}));
+  // 2nd Floor: S-01 to S-08
+  ['S-01','S-02','S-03','S-04','S-05','S-06','S-07','S-08'].forEach(id=>db.rooms.push({id,floor:'2nd Floor',type:'2-Seater',capacity:2,occupied:0,price:10000}));
+  // 3rd Floor: T-01 to T-08
+  ['T-01','T-02','T-03','T-04','T-05','T-06','T-07','T-08'].forEach(id=>db.rooms.push({id,floor:'3rd Floor',type:'2-Seater',capacity:2,occupied:0,price:10000}));
+  const today=new Date().toISOString().split('T')[0];
+  db.students=[
+    {id:'BSCS-001',name:'Zain Abbas',dept:'CS',sem:'6th',room:'G-01',phone:'0300-1234567',cnic:'33101-0000000-1',joinDate:'2023-01-15',checkIn:'2023-01-15',checkOut:'2025-12-31'},
+    {id:'BSEE-042',name:'Omar Malik',dept:'EE',sem:'4th',room:'G-01',phone:'0321-7654321',cnic:'33101-0000000-2',joinDate:'2023-02-10',checkIn:'2023-02-10',checkOut:'2025-12-31'}
+  ];
+  db.students.forEach(s=>{const r=db.rooms.find(rm=>rm.id===s.room);if(r)r.occupied++;});
+  db.complaints=[
+    {id:1,type:'Electricity',detail:'Fan motor burned in G-01',dept:'CS',floor:'Ground Floor',status:'Pending',priority:'High',date:today,studentName:'Zain Abbas',studentId:'BSCS-001',adminReply:''},
+    {id:2,type:'Internet',detail:'WiFi slow on 1st Floor',dept:'EE',floor:'1st Floor',status:'Resolved',priority:'Medium',date:'2024-05-16',studentName:'Omar Malik',studentId:'BSEE-042',adminReply:'Issue has been resolved. Router was replaced.'}
+  ];
+  saveDB();
+}
+
+function loadCreds(){const r=localStorage.getItem(CRED_KEY);creds=r?JSON.parse(r):{};}
+function loadPhotos(){const r=localStorage.getItem(PHOTOS_KEY);photos=r?JSON.parse(r):{};}
+
+async function initAdminIfNeeded(){
+  if(!getAdminRecord()){const hash=await sha256('admin123');saveAdminRecord({email:'admin@hostel.edu',hash});}
+}
+
+let session={role:null,id:null,name:null};
+
+// ============================================================
+// LOGIN
+// ============================================================
+function toggleLoginFields(){
+  const role=document.getElementById('login-role').value;
+  document.getElementById('admin-email-wrap').style.display=role==='admin'?'':'none';
+  document.getElementById('student-id-wrap').style.display=role==='student'?'':'none';
+}
+
+function showLoginError(msg){const el=document.getElementById('login-error');el.textContent=msg;el.style.display='block';}
+
+async function doLogin(){
+  document.getElementById('login-error').style.display='none';
+  const role=document.getElementById('login-role').value;
+  const pwd=document.getElementById('login-password').value;
+  if(!pwd){showLoginError('Please enter your password.');return;}
+  if(role==='admin'){
+    const email=document.getElementById('login-email').value.trim().toLowerCase();
+    if(!email){showLoginError('Please enter admin email.');return;}
+    const admin=getAdminRecord();
+    if(!admin){showLoginError('Admin not initialised. Please refresh.');return;}
+    const h=await sha256(pwd);
+    if(email===admin.email&&h===admin.hash){session={role:'admin',id:null,name:'Admin'};launchApp();}
+    else showLoginError('Incorrect email or password.');
+  }else{
+    const sid=document.getElementById('login-sid').value.trim();
+    if(!sid){showLoginError('Please enter your Student ID.');return;}
+    const storedHash=creds[sid];
+    if(!storedHash){showLoginError('Student ID not found or no password assigned.');return;}
+    const h=await sha256(pwd);
+    if(h===storedHash){const s=db.students.find(x=>x.id===sid);session={role:'student',id:sid,name:s?s.name:sid};launchApp();}
+    else showLoginError('Incorrect password.');
+  }
+}
+
+document.getElementById('login-password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+// ============================================================
+// LAUNCH
+// ============================================================
+function launchApp(){
+  document.getElementById('login-overlay').style.display='none';
+  document.getElementById('main-app').style.display='flex';
+  document.getElementById('header-user-name').textContent=session.name;
+  document.getElementById('header-role-label').textContent=session.role==='admin'?'Administrator':'Student';
+  document.getElementById('header-avatar').src='https://ui-avatars.com/api/?name='+encodeURIComponent(session.name)+'&background=FF8C00&color=fff';
+  if(session.role==='admin'){
+    document.getElementById('sidebar-brand').textContent='ADMIN PANEL';
+    document.querySelectorAll('.admin-nav').forEach(el=>el.style.display='');
+    document.querySelectorAll('.student-nav').forEach(el=>el.style.display='none');
+    showSection('dashboard');
+  }else{
+    document.getElementById('sidebar-brand').textContent='STUDENT PORTAL';
+    document.querySelectorAll('.admin-nav').forEach(el=>el.style.display='none');
+    document.querySelectorAll('.student-nav').forEach(el=>el.style.display='');
+    // Update avatar with student photo if exists
+    if(photos[session.id])document.getElementById('header-avatar').src=photos[session.id];
+    showStudentSection('complaint');
+  }
+}
+
+function logout(){location.reload();}
+
+// ============================================================
+// ROUTING
+// ============================================================
+function showSection(id){
+  if(session.role!=='admin'){showStudentSection('complaint');return;}
+  document.querySelectorAll('#content-viewport section').forEach(s=>s.style.display='none');
+  document.getElementById('section-'+id).style.display='';
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+  const nav=document.getElementById('nav-'+id);if(nav)nav.classList.add('active');
+  const titles={dashboard:'Dashboard Overview',students:'Student Management',rooms:'Room Allocation',fees:'Fee Management',complaints:'Complaint Registry',visitors:'Visitor Logs',settings:'Settings'};
+  document.getElementById('section-title').textContent=titles[id]||'';
+  if(id==='dashboard'){updateStats();initCharts();}
+  if(id==='students')renderStudents();
+  if(id==='rooms')renderRooms();
+  if(id==='fees')renderFees();
+  if(id==='complaints')renderComplaints();
+  if(id==='visitors')renderVisitors();
+  if(id==='settings')loadSettingsUI();
+}
+
+function showStudentSection(id){
+  document.querySelectorAll('#content-viewport section').forEach(s=>s.style.display='none');
+  document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+  if(id==='complaint'){
+    document.getElementById('section-student-complaint').style.display='';
+    document.getElementById('section-title').textContent='Submit a Complaint';
+    document.getElementById('nav-s-complaint').classList.add('active');
+    document.getElementById('sc_name').value=session.name||'';
+  }else if(id==='my-complaints'){
+    document.getElementById('section-student-my-complaints').style.display='';
+    document.getElementById('section-title').textContent='My Complaints';
+    document.getElementById('nav-s-my-complaints').classList.add('active');
+    renderMyComplaints();
+  }
+}
+
+// ============================================================
+// STATS & CHARTS
+// ============================================================
+function updateStats(){
+  document.getElementById('stat-total-students').textContent=db.students.length;
+  const totalCap=db.rooms.reduce((s,r)=>s+r.capacity,0)||1;const occ=Math.round((db.students.length/totalCap)*100);
+  document.getElementById('stat-occupancy').textContent=occ+'%';
+  document.getElementById('occupancy-bar').style.width=occ+'%';
+  document.getElementById('stat-complaints').textContent=db.complaints.filter(c=>c.status==='Pending').length;
+  const urgentCount=db.complaints.filter(c=>c.priority==='Urgent'&&c.status!=='Resolved').length;
+  document.getElementById('stat-urgent-text').textContent=urgentCount>0?`⚠️ ${urgentCount} Urgent`:'Pending review';
+  const paid=db.fees.filter(f=>f.status==='Paid').reduce((s,f)=>s+f.amount,0);
+  document.getElementById('stat-fees').textContent=paid.toLocaleString();
+  // Overdue
+  const overdue=getOverdueFees();
+  document.getElementById('stat-overdue-text').textContent=overdue.length>0?`⚠️ ${overdue.length} overdue invoices`:'All fees current';
+  // Overdue alerts section
+  if(overdue.length>0){
+    document.getElementById('overdue-alerts').classList.remove('hidden');
+    document.getElementById('overdue-badge').classList.remove('hidden');
+    document.getElementById('overdue-list').innerHTML=overdue.slice(0,5).map(f=>`<p class="text-xs text-red-300"><i class="fas fa-exclamation-circle mr-1"></i><strong>${f.studentName}</strong> — ${f.month} (${calcDaysOverdue(f)} days overdue)</p>`).join('');
+  }else{
+    document.getElementById('overdue-alerts').classList.add('hidden');
+    document.getElementById('overdue-badge').classList.add('hidden');
+  }
+}
+
+function getOverdueFees(){
+  const today=new Date();
+  return db.fees.filter(f=>{
+    if(f.status==='Paid')return false;
+    if(!f.dueDate)return false;
+    return new Date(f.dueDate)<today;
+  });
+}
+
+function calcDaysOverdue(fee){
+  if(!fee.dueDate)return 0;
+  const diff=new Date()-new Date(fee.dueDate);
+  return Math.max(0,Math.floor(diff/(1000*60*60*24)));
+}
+
+let feeChart,floorChart;
+function initCharts(){
+  const ctx1=document.getElementById('feeChart').getContext('2d');
+  const ctx2=document.getElementById('floorChart').getContext('2d');
+  if(feeChart)feeChart.destroy();if(floorChart)floorChart.destroy();
+  feeChart=new Chart(ctx1,{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun'],datasets:[{label:'Collected (k)',data:[45,52,48,61,55,68],borderColor:'#FF8C00',backgroundColor:'rgba(255,140,0,0.1)',fill:true,tension:0.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{grid:{color:'#222'},ticks:{color:'#666'}},x:{grid:{display:false},ticks:{color:'#666'}}}}});
+  floorChart=new Chart(ctx2,{type:'doughnut',data:{labels:['Ground Floor','1st Floor','2nd Floor','3rd Floor'],datasets:[{data:[4,8,8,8],backgroundColor:['#FF8C00','#FF4500','#333', '#FF4600'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'80%',plugins:{legend:{position:'bottom',labels:{color:'#888'}}}}});
+}
+
+function renderStudents(){
+  const term=document.getElementById('student-search').value.toLowerCase();
+  const list=db.students.filter(s=>!term||s.id.toLowerCase().includes(term)||s.name.toLowerCase().includes(term));
+  document.getElementById('students-table-body').innerHTML=list.map(s=>`
+    <tr class="hover:bg-white/5 transition">
+      <td class="p-4 font-mono text-xs text-orange-500">${s.id}</td>
+      <td class="p-4">
+        <div class="flex items-center gap-2">
+          <img src="${photos[s.id]||'https://ui-avatars.com/api/?name='+encodeURIComponent(s.name)+'&background=333&color=888&size=32'}" class="w-8 h-8 rounded-full object-cover">
+          <span class="font-bold">${s.name}</span>
+        </div>
+      </td>
+      <td class="p-4 text-sm text-gray-400">${s.dept} - ${s.sem}</td>
+      <td class="p-4"><span class="bg-gray-800 px-2 py-1 rounded text-xs">${s.room}</span></td>
+      <td class="p-4 text-xs text-gray-400">${s.checkIn||s.joinDate||'—'}</td>
+      <td class="p-4 text-xs ${s.checkOut&&new Date(s.checkOut)<new Date()?'text-red-400':'text-green-400'}">${s.checkOut?`Out: ${s.checkOut}`:'Active'}</td>
+      <td class="p-4 flex gap-1">
+        <button onclick="openProfileModal('${s.id}')" class="text-blue-400 hover:bg-blue-500/10 p-2 rounded" title="View Profile"><i class="fas fa-id-card"></i></button>
+        <button onclick="openPwdModal('${s.id}','${s.name.replace(/'/g,"&#39;")}')" class="text-orange-400 hover:bg-orange-500/10 p-2 rounded" title="Reset Password"><i class="fas fa-key"></i></button>
+        <button onclick="deleteStudent('${s.id}')" class="text-red-500 hover:bg-red-500/10 p-2 rounded" title="Delete"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`).join('')||'<tr><td colspan="7" class="p-8 text-center text-gray-600 italic">No students registered yet.</td></tr>';
+}
+
+document.getElementById('student-search').addEventListener('input',renderStudents);
+
+
+function openProfileModal(sid){
+  const s=db.students.find(x=>x.id===sid);if(!s)return;
+  document.getElementById('profile-photo').src=photos[sid]||'https://ui-avatars.com/api/?name='+encodeURIComponent(s.name)+'&background=FF8C00&color=fff&size=80';
+  document.getElementById('profile-name').textContent=s.name;
+  document.getElementById('profile-id').textContent=s.id;
+  document.getElementById('profile-details').innerHTML=`
+    <div><p class="text-xs text-gray-400">Department</p><p class="font-medium">${s.dept}</p></div>
+    <div><p class="text-xs text-gray-400">Semester</p><p class="font-medium">${s.sem}</p></div>
+    <div><p class="text-xs text-gray-400">Room</p><p class="font-medium">${s.room}</p></div>
+    <div><p class="text-xs text-gray-400">Phone</p><p class="font-medium">${s.phone||'—'}</p></div>
+    <div><p class="text-xs text-gray-400">CNIC</p><p class="font-medium text-xs">${s.cnic||'—'}</p></div>
+    <div><p class="text-xs text-gray-400">Check-In</p><p class="font-medium text-green-400">${s.checkIn||'—'}</p></div>
+    <div><p class="text-xs text-gray-400">Expected Check-Out</p><p class="font-medium ${s.checkOut&&new Date(s.checkOut)<new Date()?'text-red-400':'text-orange-400'}">${s.checkOut||'—'}</p></div>
+    <div><p class="text-xs text-gray-400">Join Date</p><p class="font-medium">${s.joinDate||'—'}</p></div>`;
+  // Payment history
+  const studentFees=db.fees.filter(f=>f.studentId===sid);
+  document.getElementById('profile-payment-history').innerHTML=studentFees.length?studentFees.map(f=>`
+    <div class="flex justify-between text-xs py-1 border-b border-[#222]">
+      <span class="text-gray-400">${f.month}</span>
+      <span>PKR ${(f.amount+(f.fine||0)).toLocaleString()}</span>
+      <span class="${f.status==='Paid'?'text-green-400':'text-red-400'}">${f.status}</span>
+    </div>`).join(''):'<p class="text-xs text-gray-600 italic">No payment history.</p>';
+  openModal('profile-modal');
+}
+
+function printProfile(){window.print();}
+
+function previewPhoto(input){
+  if(!input.files||!input.files[0])return;
+  const reader=new FileReader();
+  reader.onload=e=>{document.getElementById('photo-preview').src=e.target.result;};
+  reader.readAsDataURL(input.files[0]);
+}
+
+// ============================================================
+// ROOMS
+// ============================================================
+function renderRooms(){
+  document.getElementById('rooms-grid').innerHTML=db.rooms.map(r=>{
+    const pct=Math.round((r.occupied/r.capacity)*100);
+    return `<div class="glass-card p-6">
+      <div class="flex justify-between items-center mb-4"><h4 class="text-xl font-bold">${r.id}</h4><span class="text-xs uppercase tracking-widest text-gray-500">${r.floor}</span></div>
+      <div class="flex justify-between text-sm mb-2"><span>${r.type}</span><span class="${pct>=100?'text-red-500':'text-green-500'}">${r.occupied}/${r.capacity} Occupied</span></div>
+      <div class="w-full bg-gray-800 h-2 rounded-full mb-4"><div class="h-2 rounded-full bg-orange-500" style="width:${pct}%"></div></div>
+      <p class="text-xs text-gray-400">Monthly Rent: <span class="text-white">PKR ${r.price}</span></p>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// FEE MANAGEMENT (enhanced)
+// ============================================================
+function renderFees(){
+  const fines=getFineSettings();
+  const searchTerm=document.getElementById('fee-search').value.toLowerCase();
+  const statusF=document.getElementById('fee-status-filter').value;
+  let list=db.fees;
+  if(searchTerm)list=list.filter(f=>f.studentName.toLowerCase().includes(searchTerm)||(f.studentId||'').toLowerCase().includes(searchTerm));
+  if(statusF==='Overdue')list=getOverdueFees().filter(f=>!searchTerm||(f.studentName.toLowerCase().includes(searchTerm)));
+  else if(statusF)list=list.filter(f=>f.status===statusF);
+
+  const paid=db.fees.filter(f=>f.status==='Paid').reduce((s,f)=>s+f.amount,0);
+  const pending=db.fees.filter(f=>f.status!=='Paid').reduce((s,f)=>s+f.amount,0);
+  const totalFines=db.fees.reduce((s,f)=>s+(f.fine||0),0);
+  document.getElementById('total-paid-display').textContent='PKR '+paid.toLocaleString();
+  document.getElementById('total-pending-display').textContent='PKR '+pending.toLocaleString();
+  document.getElementById('total-fines-display').textContent='PKR '+totalFines.toLocaleString();
+  document.getElementById('total-overdue-display').textContent=getOverdueFees().length;
+
+  document.getElementById('fees-table-body').innerHTML=list.length?list.map(f=>{
+    const daysOver=calcDaysOverdue(f);
+    const isOver=f.status!=='Paid'&&daysOver>0;
+    const total=(f.amount+(f.fine||0));
+    return `<tr class="${isOver?'overdue-row':'hover:bg-white/5'}">
+      <td class="p-4">${f.studentName}</td>
+      <td class="p-4 text-gray-400">${f.month}</td>
+      <td class="p-4">PKR ${f.amount.toLocaleString()}</td>
+      <td class="p-4 text-red-400">${f.fine?'PKR '+f.fine.toLocaleString():'—'}</td>
+      <td class="p-4 font-bold">PKR ${total.toLocaleString()}</td>
+      <td class="p-4">
+        <span class="px-2 py-1 rounded-full text-xs font-bold ${f.status==='Paid'?'bg-green-500/20 text-green-500':isOver?'overdue-badge':'bg-red-500/20 text-red-500'}">
+          ${f.status==='Paid'?'Paid':isOver?`Overdue (${daysOver}d)`:f.status}
+        </span>
+      </td>
+      <td class="p-4 text-xs ${isOver?'text-red-400':'text-gray-400'}">${f.dueDate||'—'}</td>
+      <td class="p-4 flex gap-1">
+        ${f.status!=='Paid'?`<button onclick="openFeePayModal(${f.id})" class="text-xs bg-orange-500 text-black px-2 py-1 rounded hover:bg-orange-400">Pay</button>`:''}
+        ${f.status==='Paid'?`<button onclick="showReceipt(${f.id})" class="text-xs border border-gray-600 px-2 py-1 rounded text-gray-300 hover:bg-gray-700"><i class="fas fa-receipt"></i></button>`:''}
+        <button onclick="viewStudentHistory('${f.studentId}')" class="text-xs border border-blue-600 px-2 py-1 rounded text-blue-400 hover:bg-blue-500/10"><i class="fas fa-history"></i></button>
+      </td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="8" class="p-8 text-center text-gray-600 italic text-sm">No records found. Click "Refresh Billing" to generate.</td></tr>';
+}
+
+function openFeePayModal(feeId){
+  const f=db.fees.find(x=>x.id===feeId);if(!f)return;
+  document.getElementById('pay-fee-id').value=feeId;
+  document.getElementById('pay-student-name').textContent=f.studentName;
+  document.getElementById('pay-amount').textContent='PKR '+(f.amount+(f.fine||0)).toLocaleString();
+  document.getElementById('pay-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('pay-ref').value='';
+  openModal('fee-pay-modal');
+}
+
+function confirmPayment(){
+  const feeId=parseFloat(document.getElementById('pay-fee-id').value);
+  const f=db.fees.find(x=>x.id===feeId);if(!f)return;
+  f.status='Paid';
+  f.method=document.getElementById('pay-method').value;
+  f.ref=document.getElementById('pay-ref').value||'—';
+  f.paidDate=document.getElementById('pay-date').value;
+  saveDB();closeModal();renderFees();
+  showToast('Payment recorded!');
+  // Auto show receipt
+  setTimeout(()=>showReceipt(feeId),400);
+}
+
+function showReceipt(feeId){
+  const f=db.fees.find(x=>x.id===feeId);if(!f)return;
+  const s=db.students.find(x=>x.id===f.studentId);
+  document.getElementById('receipt-no').textContent='Receipt #'+f.id.toString().slice(-6).toUpperCase();
+  document.getElementById('r-name').textContent=f.studentName;
+  document.getElementById('r-id').textContent=f.studentId||'—';
+  document.getElementById('r-month').textContent=f.month;
+  document.getElementById('r-base').textContent='PKR '+f.amount.toLocaleString();
+  document.getElementById('r-fine').textContent=f.fine?'PKR '+f.fine.toLocaleString():'None';
+  document.getElementById('r-total').textContent='PKR '+(f.amount+(f.fine||0)).toLocaleString();
+  document.getElementById('r-method').textContent=f.method||'—';
+  document.getElementById('r-ref').textContent=f.ref||'—';
+  document.getElementById('r-date').textContent=f.paidDate||'—';
+  openModal('receipt-modal');
+}
+
+function viewStudentHistory(sid){
+  const s=db.students.find(x=>x.id===sid);
+  if(s)openProfileModal(sid);
+}
+
+function generateMonthlyFees(){
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const month=months[new Date().getMonth()];
+  const dueDate=new Date();dueDate.setDate(dueDate.getDate()+7);
+  const dueDateStr=dueDate.toISOString().split('T')[0];
+  let added=0;
+  db.students.forEach(s=>{
+    if(!db.fees.find(f=>f.studentId===s.id&&f.month===month)){
+      const room=db.rooms.find(r=>r.id===s.room);
+      db.fees.push({id:Date.now()+Math.random(),studentId:s.id,studentName:s.name,amount:room?room.price:10000,month,status:'Unpaid',dueDate:dueDateStr,fine:0});
+      added++;
+    }
+  });
+  saveDB();renderFees();showToast(`Billing updated for ${month}. ${added} new invoices.`);
+}
+
+function applyLateFines(){
+  const settings=getFineSettings();
+  const today=new Date();let count=0;
+  db.fees.forEach(f=>{
+    if(f.status==='Paid'||!f.dueDate)return;
+    const due=new Date(f.dueDate);
+    const daysLate=Math.floor((today-due)/(1000*60*60*24));
+    if(daysLate>settings.graceDays){
+      const fine=Math.max(0,daysLate-settings.graceDays)*settings.perDay;
+      f.fine=settings.cap>0?Math.min(fine,settings.cap):fine;
+      count++;
+    }
+  });
+  saveDB();renderFees();showToast(`Late fines applied to ${count} invoices.`);
+}
+
+function sendOverdueReminders(){
+  const overdue=getOverdueFees();
+  if(overdue.length===0){showToast('No overdue fees found.');return;}
+  // Simulate sending reminders (in a real system this would send emails/SMS)
+  overdue.forEach(f=>f.reminderSent=new Date().toISOString().split('T')[0]);
+  saveDB();
+  showToast(`Reminders sent for ${overdue.length} overdue invoices.`);
+}
+
+function saveFineSettings(){
+  const s={perDay:parseInt(document.getElementById('fine-per-day').value)||50,graceDays:parseInt(document.getElementById('grace-days').value)||7,cap:parseInt(document.getElementById('fine-cap').value)||0};
+  saveFineSettings2(s);
+  document.getElementById('fine-settings-note').textContent=`Saved: PKR ${s.perDay}/day, ${s.graceDays} day grace, cap PKR ${s.cap||'none'}`;
+  showToast('Fine settings saved!');
+}
+
+// ============================================================
+// COMPLAINTS (Admin - enhanced with priority + reply)
+// ============================================================
+const priorityConfig={
+  Urgent:{cls:'priority-urgent',icon:'fas fa-fire',border:'border-red-500'},
+  High:{cls:'priority-high',icon:'fas fa-arrow-up',border:'border-orange-500'},
+  Medium:{cls:'priority-medium',icon:'fas fa-minus',border:'border-yellow-500'},
+  Low:{cls:'priority-low',icon:'fas fa-arrow-down',border:'border-green-500'}
+};
+
+function renderComplaints(){
+  const dept=document.getElementById('filter-dept').value.toLowerCase().trim();
+  const floor=document.getElementById('filter-floor').value;
+  const priority=document.getElementById('filter-priority').value;
+  const cstatus=document.getElementById('filter-cstatus').value;
+  const date=document.getElementById('filter-date').value;
+  let list=[...db.complaints].sort((a,b)=>{
+    const order={Urgent:0,High:1,Medium:2,Low:3};
+    return (order[a.priority]||2)-(order[b.priority]||2);
+  });
+  if(dept)list=list.filter(c=>(c.dept||'').toLowerCase().includes(dept));
+  if(floor)list=list.filter(c=>String(c.floor)===floor);
+  if(priority)list=list.filter(c=>c.priority===priority);
+  if(cstatus)list=list.filter(c=>c.status===cstatus);
+  if(date)list=list.filter(c=>c.date===date);
+
+  document.getElementById('complaints-container').innerHTML=list.length?list.map(c=>{
+    const pc=priorityConfig[c.priority]||priorityConfig.Medium;
+    return `<div class="glass-card p-6 border-l-4 ${pc.border}">
+      <div class="flex justify-between items-start gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="text-xs px-2 py-0.5 rounded font-bold ${pc.cls}"><i class="${pc.icon} mr-1"></i>${c.priority}</span>
+            <span class="text-xs bg-gray-800 px-2 py-0.5 rounded text-gray-400">${c.type||'General'}</span>
+            ${c.dept?`<span class="text-xs bg-gray-700 px-2 py-0.5 rounded text-gray-400">${c.dept}</span>`:''}
+            ${c.floor?`<span class="text-xs text-gray-500">Floor ${c.floor}</span>`:''}
+            <span class="text-xs text-gray-600">${c.date}</span>
+          </div>
+          <p class="font-medium mb-1">${c.detail}</p>
+          ${c.studentName?`<p class="text-xs text-gray-500">From: ${c.studentName}</p>`:''}
+          ${c.adminReply?`<div class="mt-3 bg-orange-500/10 border border-orange-500/30 rounded p-3"><p class="text-xs text-orange-400 font-bold mb-1"><i class="fas fa-reply mr-1"></i>Admin Reply</p><p class="text-sm text-gray-300">${c.adminReply}</p></div>`:''}
+        </div>
+        <div class="flex flex-col items-end gap-2 flex-shrink-0">
+          <select onchange="updateComplaintStatus(${c.id},this.value)" class="text-xs p-1 rounded bg-gray-800 border border-gray-600 text-white">
+            <option ${c.status==='Pending'?'selected':''}>Pending</option>
+            <option ${c.status==='In Progress'?'selected':''}>In Progress</option>
+            <option ${c.status==='Resolved'?'selected':''}>Resolved</option>
+          </select>
+          <select onchange="updateComplaintPriority(${c.id},this.value)" class="text-xs p-1 rounded bg-gray-800 border border-gray-600 text-white">
+            <option ${c.priority==='Low'?'selected':''} value="Low">Low</option>
+            <option ${c.priority==='Medium'?'selected':''} value="Medium">Medium</option>
+            <option ${c.priority==='High'?'selected':''} value="High">High</option>
+            <option ${c.priority==='Urgent'?'selected':''} value="Urgent">Urgent</option>
+          </select>
+          <div class="flex gap-1">
+            <button onclick="openReplyModal(${c.id})" class="text-xs border border-orange-600 text-orange-400 px-2 py-1 rounded hover:bg-orange-500/10"><i class="fas fa-reply"></i></button>
+            <button onclick="deleteComplaint(${c.id})" class="text-red-500 hover:bg-red-500/10 p-1 rounded"><i class="fas fa-trash text-xs"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join(''):'<div class="glass-card p-8 text-center text-gray-600 italic">No complaints match the filters.</div>';
+}
+
+function clearComplaintFilters(){
+  ['filter-dept','filter-date'].forEach(id=>document.getElementById(id).value='');
+  ['filter-floor','filter-priority','filter-cstatus'].forEach(id=>document.getElementById(id).value='');
+  renderComplaints();
+}
+
+function updateComplaintStatus(id,status){
+  const c=db.complaints.find(x=>x.id===id);if(c){c.status=status;saveDB();showToast('Status updated.');}
+}
+
+function updateComplaintPriority(id,priority){
+  const c=db.complaints.find(x=>x.id===id);if(c){c.priority=priority;saveDB();renderComplaints();showToast('Priority updated.');}
+}
+
+function openReplyModal(id){
+  const c=db.complaints.find(x=>x.id===id);if(!c)return;
+  document.getElementById('reply-complaint-id').value=id;
+  document.getElementById('reply-complaint-text').textContent=c.detail;
+  document.getElementById('reply-from').textContent='From: '+(c.studentName||'Unknown')+' — '+c.date;
+  document.getElementById('reply-text').value=c.adminReply||'';
+  openModal('reply-modal');
+}
+
+function saveComplaintReply(){
+  const id=parseInt(document.getElementById('reply-complaint-id').value);
+  const reply=document.getElementById('reply-text').value.trim();
+  if(!reply){showToast('Please write a reply.');return;}
+  const c=db.complaints.find(x=>x.id===id);
+  if(c){c.adminReply=reply;if(c.status==='Pending')c.status='In Progress';saveDB();closeModal();renderComplaints();showToast('Reply saved!');}
+}
+
+function deleteComplaint(id){
+  db.complaints=db.complaints.filter(c=>c.id!==id);
+  saveDB();renderComplaints();showToast('Complaint deleted.');
+}
+
+// ============================================================
+// STUDENT COMPLAINT SUBMIT
+// ============================================================
+function submitStudentComplaint(){
+  if(session.role!=='student')return;
+  const dept=document.getElementById('sc_dept').value.trim();
+  const detail=document.getElementById('sc_detail').value.trim();
+  if(!dept){showToast('Please enter your department.');return;}
+  if(!detail){showToast('Please describe the complaint.');return;}
+  db.complaints.push({
+    id:Date.now(),studentName:session.name,studentId:session.id,
+    dept,floor:document.getElementById('sc_floor').value,
+    type:document.getElementById('sc_type').value,
+    priority:document.getElementById('sc_priority').value,
+    detail,status:'Pending',adminReply:'',
+    date:new Date().toISOString().split('T')[0],time:new Date().toLocaleTimeString()
+  });
+  saveDB();
+  document.getElementById('sc_dept').value='';
+  document.getElementById('sc_detail').value='';
+  showToast('Complaint submitted!');
+}
+
+// Student: view own complaints + admin reply
+function renderMyComplaints(){
+  const mine=db.complaints.filter(c=>c.studentId===session.id);
+  document.getElementById('my-complaints-list').innerHTML=mine.length?mine.map(c=>{
+    const pc=priorityConfig[c.priority]||priorityConfig.Medium;
+    return `<div class="glass-card p-6 border-l-4 ${pc.border}">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="text-xs px-2 py-0.5 rounded font-bold ${pc.cls}"><i class="${pc.icon} mr-1"></i>${c.priority}</span>
+        <span class="text-xs bg-gray-800 px-2 py-0.5 rounded text-gray-400">${c.type}</span>
+        <span class="text-xs text-gray-600">${c.date}</span>
+        <span class="text-xs px-2 py-0.5 rounded font-bold ${c.status==='Resolved'?'bg-green-500/20 text-green-400':c.status==='In Progress'?'bg-yellow-500/20 text-yellow-400':'bg-orange-500/20 text-orange-400'}">${c.status}</span>
+      </div>
+      <p class="font-medium text-gray-200">${c.detail}</p>
+      ${c.adminReply?`<div class="mt-3 bg-orange-500/10 border border-orange-500/30 rounded p-3"><p class="text-xs text-orange-400 font-bold mb-1"><i class="fas fa-reply mr-1"></i>Admin Response</p><p class="text-sm text-gray-300">${c.adminReply}</p></div>`:`<p class="text-xs text-gray-600 mt-2 italic">No response yet.</p>`}
+    </div>`;
+  }).join(''):'<div class="glass-card p-8 text-center text-gray-600 italic">You have not submitted any complaints yet.</div>';
+}
+
+// ============================================================
+// VISITORS
+// ============================================================
+function renderVisitors(){
+  document.getElementById('visitors-table-body').innerHTML=db.visitors.map(v=>`
+    <tr>
+      <td class="p-4 font-bold">${v.name}</td>
+      <td class="p-4">${v.student}</td>
+      <td class="p-4 text-xs text-gray-400">${v.cnic}</td>
+      <td class="p-4 text-sm"><span class="text-green-500">${v.in}</span> / <span class="text-orange-500">${v.out||'...'}</span></td>
+      <td class="p-4 text-xs text-gray-500">${v.date}</td>
+    </tr>`).join('')||'<tr><td colspan="5" class="p-8 text-center text-gray-600 italic">No visitor records.</td></tr>';
+}
+
+function logVisitor(){
+  const name=document.getElementById('v_name').value.trim();
+  if(!name){showToast('Enter visitor name.');return;}
+  db.visitors.unshift({name,student:document.getElementById('v_student').value,cnic:document.getElementById('v_cnic').value,in:document.getElementById('v_in').value,out:document.getElementById('v_out').value,date:new Date().toISOString().split('T')[0]});
+  saveDB();closeModal();renderVisitors();showToast('Visitor logged.');
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function loadSettingsUI(){
+  const admin=getAdminRecord();
+  document.getElementById('current-email-display').textContent=admin?admin.email:'—';
+  ['set-current-pwd','set-new-email','set-new-pwd','set-confirm-pwd'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('settings-error').style.display='none';
+  document.getElementById('settings-success').style.display='none';
+  const fs=getFineSettings();
+  document.getElementById('fine-per-day').value=fs.perDay;
+  document.getElementById('grace-days').value=fs.graceDays;
+  document.getElementById('fine-cap').value=fs.cap;
+}
+
+async function saveAdminCredentials(){
+  const errEl=document.getElementById('settings-error');const okEl=document.getElementById('settings-success');
+  errEl.style.display='none';okEl.style.display='none';
+  const curr=document.getElementById('set-current-pwd').value;
+  const ne=document.getElementById('set-new-email').value.trim().toLowerCase();
+  const np=document.getElementById('set-new-pwd').value;
+  const cp=document.getElementById('set-confirm-pwd').value;
+  if(!curr){errEl.textContent='Enter current password.';errEl.style.display='block';return;}
+  const admin=getAdminRecord();
+  if(await sha256(curr)!==admin.hash){errEl.textContent='Current password is incorrect.';errEl.style.display='block';return;}
+  if(!ne&&!np){errEl.textContent='Enter a new email or password.';errEl.style.display='block';return;}
+  if(np&&np!==cp){errEl.textContent='Passwords do not match.';errEl.style.display='block';return;}
+  if(np&&np.length<6){errEl.textContent='Password must be at least 6 characters.';errEl.style.display='block';return;}
+  saveAdminRecord({email:ne||admin.email,hash:np?await sha256(np):admin.hash});
+  document.getElementById('current-email-display').textContent=ne||admin.email;
+  okEl.textContent='Credentials updated! Use new details next login.';okEl.style.display='block';
+  ['set-current-pwd','set-new-email','set-new-pwd','set-confirm-pwd'].forEach(id=>document.getElementById(id).value='');
+  showToast('Admin credentials updated!');
+}
+
+async function registerStudent(){
+  const sid=document.getElementById('s_id').value.trim();
+  const name=document.getElementById('s_name').value.trim();
+  const room=document.getElementById('s_room').value;
+  const pwd=document.getElementById('s_password').value;
+  const err=document.getElementById('reg-error');err.style.display='none';
+  if(!sid||!name||!room||!pwd){err.textContent='All required fields including password must be filled.';err.style.display='block';return;}
+  if(db.students.find(s=>s.id===sid)){err.textContent='Student ID already exists.';err.style.display='block';return;}
+  creds[sid]=await sha256(pwd);saveCreds();
+  // Save photo if selected
+  const photoInput=document.getElementById('s_photo');
+  if(photoInput.files&&photoInput.files[0]){
+    const reader=new FileReader();
+    reader.onload=e=>{photos[sid]=e.target.result;savePhotos();};
+    reader.readAsDataURL(photoInput.files[0]);
+  }
+  db.students.push({id:sid,name,dept:document.getElementById('s_dept').value,sem:document.getElementById('s_sem').value,room,phone:document.getElementById('s_phone').value,cnic:document.getElementById('s_cnic').value,joinDate:new Date().toISOString().split('T')[0],checkIn:document.getElementById('s_checkin').value||new Date().toISOString().split('T')[0],checkOut:document.getElementById('s_checkout').value||''});
+  const r=db.rooms.find(rm=>rm.id===room);if(r)r.occupied++;
+  saveDB();closeModal();renderStudents();showToast('Student registered successfully!');
+}
+
+function deleteStudent(id){
+  if(!confirm('Remove this student?'))return;
+  const s=db.students.find(x=>x.id===id);
+  if(s){const r=db.rooms.find(rm=>rm.id===s.room);if(r)r.occupied--;}
+  db.students=db.students.filter(s=>s.id!==id);
+  delete creds[id];delete photos[id];saveCreds();savePhotos();saveDB();renderStudents();showToast('Student removed.');
+}
+
+function openModal(id){
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  document.querySelectorAll('.modal-content').forEach(m=>m.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id==='student-modal'){
+    document.getElementById('reg-error').style.display='none';
+    ['s_id','s_name','s_dept','s_cnic','s_phone','s_guard','s_password','s_checkin','s_checkout'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('s_checkin').value=new Date().toISOString().split('T')[0];
+    document.getElementById('photo-preview').src='https://ui-avatars.com/api/?name=Student&background=333&color=888&size=80';
+    document.getElementById('s_room').innerHTML=db.rooms.filter(r=>r.occupied<r.capacity).map(r=>`<option value="${r.id}">${r.id} (${r.type} — ${r.capacity-r.occupied} left)</option>`).join('');
+  }
+}
+
+function openPwdModal(sid,name){
+  document.getElementById('modal-backdrop').classList.remove('hidden');
+  document.querySelectorAll('.modal-content').forEach(m=>m.classList.add('hidden'));
+  document.getElementById('pwd-modal').classList.remove('hidden');
+  document.getElementById('pr_id').value=sid;document.getElementById('pr_name').value=name;document.getElementById('pr_pwd').value='';
+}
+
+async function savePasswordReset(){
+  const sid=document.getElementById('pr_id').value;
+  const pwd=document.getElementById('pr_pwd').value.trim();
+  if(!pwd){showToast('Enter a new password.');return;}
+  creds[sid]=await sha256(pwd);saveCreds();closeModal();showToast('Password reset successfully!');
+}
+
+function closeModal(){document.getElementById('modal-backdrop').classList.add('hidden');}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.remove('translate-y-20','opacity-0');
+  setTimeout(()=>t.classList.add('translate-y-20','opacity-0'),3000);
+}
+
+(async function boot(){
+  loadCreds();
+  loadPhotos();
+  loadDB();
+  await initAdminIfNeeded();
+  document.getElementById('login-overlay').style.display='flex';
+})();
+</script>
+</body>
+</html>
